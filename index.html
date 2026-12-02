@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problema da Mochila</title>
+<meta name="description" content="Mochila 0/1 e Mochila Fracionária: duas versões do problema da mochila explicadas passo a passo, com Python e demonstrações interativas.">
+<style>
+:root { --verde: #165a37; --texto: #202621; --suave: #505d54; --borda: #dae2dc; --fundo2: #f3f6f3; }
+body { margin: 0; background: #fff; color: var(--texto); font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 48rem; min-height: 100vh; box-sizing: border-box; margin: 0 auto; padding: 3rem 1.25rem; display: flex; flex-direction: column; justify-content: center; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.2; margin: 0 0 .3rem; }
+header p { color: var(--suave); margin: 0 0 1rem; }
+.intro { margin: 0 0 2rem; }
+.opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.opcao { display: flex; flex-direction: column; gap: .4rem; padding: 1.4rem 1.25rem; border: 2px solid var(--borda); border-radius: 12px; background: #fafcfa; color: var(--texto); text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.opcao:hover { border-color: var(--verde); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(22,90,55,.12); }
+.opcao:focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; }
+.opcao .nome { font-size: 1.4rem; font-weight: 700; color: var(--verde); }
+.opcao .tecnica { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); font-weight: 600; }
+.opcao .desc { font-size: .95rem; }
+.opcao .ir { margin-top: auto; padding-top: .6rem; font-weight: 600; color: var(--verde); }
+.opcao .complexidade { font-size: .85rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+footer { margin-top: 2.5rem; font-size: .85rem; color: var(--suave); }
+footer a { color: var(--verde); text-underline-offset: .18em; }
+@media (max-width: 560px) { .opcoes { grid-template-columns: 1fr; } main { justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .opcao { transition: none; } .opcao:hover { transform: none; } }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Problema da Mochila</h1><p>Projeto e Análise de Algoritmos · IFMG Ouro Branco</p></header>
+<p class="intro">Uma mochila suporta um peso máximo, e há objetos com pesos e valores diferentes: qual combinação dá o maior valor sem ultrapassar o limite? As duas versões abaixo respondem a essa pergunta com regras diferentes, cada uma explicada passo a passo, com código Python e demonstrações interativas.</p>
+<div class="opcoes">
+<a class="opcao" href="Mochila-01.html">
+<span class="tecnica">Programação dinâmica</span>
+<span class="nome">Mochila 0/1</span>
+<span class="desc">Cada objeto entra inteiro ou fica de fora. Uma tabela guarda as melhores respostas para cada capacidade.</span>
+<span class="complexidade">Tempo e espaço: O(nC)</span>
+<span class="ir">Abrir →</span>
+</a>
+<a class="opcao" href="Mochila-Fracionaria.html">
+<span class="tecnica">Estratégia gulosa</span>
+<span class="nome">Mochila Fracionária</span>
+<span class="desc">Os objetos podem ser divididos. A mochila é enchida pelo maior valor por quilograma.</span>
+<span class="complexidade">Tempo: O(n log n) · Espaço: O(n)</span>
+<span class="ir">Abrir →</span>
+</a>
+</div>
+<footer>Código-fonte e instruções no <a href="https://github.com/sabaraz/PAA-mochila-0_1_-_mochila-fracionada">repositório do GitHub</a>.</footer>
+</main>
+</body>
+</html>
