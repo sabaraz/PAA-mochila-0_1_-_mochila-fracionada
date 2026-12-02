@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mochila 0/1</title>
+<style>
+:root { --verde: #165a37; --texto: #202621; --suave: #505d54; --borda: #dae2dc; --fundo2: #f3f6f3; --azul: #3d78a8; --amarelo: #c9a227; --laranja: #c07a22; --vermelho: #c0563a; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--texto); font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 48rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+h1, h2, h3 { line-height: 1.25; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); margin-bottom: .3rem; }
+h3 { margin-top: 2rem; }
+header p { color: var(--suave); margin-top: 0; }
+section, details.bloco { border-top: 1px solid var(--borda); margin-top: 2.5rem; padding-top: 1rem; }
+section, details.bloco { scroll-margin-top: 1rem; }
+a { color: var(--verde); text-underline-offset: .18em; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.lead { font-weight: 600; }
+.ponte { color: var(--suave); font-style: italic; }
+.resumo { margin: 1.25rem 0; padding: .75rem 1rem; border-left: 3px solid #8bb39a; background: var(--fundo2); border-radius: 0 6px 6px 0; }
+.resumo strong:first-child { color: var(--verde); }
+pre { overflow-x: auto; padding: 1rem; background: var(--fundo2); font-size: .875rem; }
+mark { background: #fbe7a1; color: inherit; border-radius: 2px; }
+.nota { font-size: .85rem; color: var(--suave); }
+
+/* Blocos recolhíveis e código */
+details.bloco > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+details.bloco > summary::-webkit-details-marker, details.code summary::-webkit-details-marker { display: none; }
+details.bloco > summary h2 { margin: .4rem 0; }
+details.bloco > summary:focus-visible, details.code summary:focus-visible { outline: 2px solid var(--verde); outline-offset: 4px; border-radius: 4px; }
+details.bloco > summary::after, details.code summary::after { content: ""; flex: none; width: .55rem; height: .55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; margin-right: .3rem; }
+details[open] > summary::after { transform: rotate(-135deg) !important; }
+details.code { margin-top: 1.25rem; border: 1px solid var(--borda); border-radius: 8px; }
+details.code summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; font-weight: 600; user-select: none; }
+details.code summary:hover { background: var(--fundo2); }
+details.code pre { margin: 0; border-radius: 0 0 8px 8px; }
+h2 { display: flex; align-items: center; gap: .6rem; }
+.num { flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--verde); color: #fff; font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+/* Sumário */
+ol.roteiro { list-style: none; counter-reset: passo; padding: 0; }
+ol.roteiro li { counter-increment: passo; position: relative; padding: 0 0 1rem 2.6rem; }
+ol.roteiro li::before { content: counter(passo); position: absolute; left: 0; top: .1rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 2px solid var(--verde); color: var(--verde); display: grid; place-items: center; font-size: .85rem; font-weight: 700; background: #fff; }
+ol.roteiro li:not(:last-child)::after { content: ""; position: absolute; left: .82rem; top: 2rem; bottom: .1rem; width: 2px; background: var(--borda); }
+
+/* Botão flutuante */
+.flutuante { position: fixed; right: 1rem; bottom: 1rem; z-index: 10; background: var(--verde); color: #fff; text-decoration: none; font-weight: 600; font-size: .9rem; padding: .6rem 1rem; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); transition: opacity .25s, transform .25s; }
+.flutuante.oculto { opacity: 0; transform: translateY(1rem); pointer-events: none; }
+
+/* Painéis */
+.painel { border: 1px solid var(--borda); border-radius: 10px; padding: 1rem; margin: 1.25rem 0; background: #fafcfa; }
+.painel .titulo { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 0 0 .75rem; font-weight: 600; }
+.botoes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; align-items: center; }
+.botoes .rot { font-size: .8rem; color: var(--suave); margin-right: .2rem; }
+.botoes button { font: inherit; font-size: .875rem; padding: .3rem .8rem; border-radius: 999px; border: 1px solid #b9cbbf; background: #fff; color: var(--texto); cursor: pointer; }
+.botoes button[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.botoes button:disabled { opacity: .4; cursor: default; }
+.botoes button:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+.leitura { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: .75rem; font-variant-numeric: tabular-nums; }
+.leitura b { font-size: 1.25rem; }
+.leitura span { color: var(--suave); font-size: .85rem; display: block; }
+
+/* Montar a mochila */
+.objetos { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.obj { font: inherit; text-align: left; padding: .5rem .6rem; border-radius: 8px; border: 2px solid var(--borda); background: #fff; cursor: pointer; color: var(--texto); }
+.obj b { display: block; font-size: 1.1rem; }
+.obj small { display: block; font-size: .75rem; color: var(--suave); line-height: 1.4; }
+.obj[aria-pressed="true"] { border-color: currentColor; background: var(--fundo2); }
+.obj:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+.barra { display: flex; height: 2.6rem; margin-top: .9rem; border: 2px solid var(--texto); border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(90deg, #fff 0 calc(10% - 1px), #e4ebe6 calc(10% - 1px) 10%); transition: border-color .2s; }
+.barra.excesso { border-color: var(--vermelho); }
+.barra div { display: grid; place-items: center; color: #fff; font-weight: 600; font-size: .85rem; white-space: nowrap; overflow: hidden; flex: none; transition: width .35s ease; }
+.escala { display: flex; justify-content: space-between; font-size: .75rem; color: var(--suave); margin-top: .2rem; }
+.aviso { min-height: 1.4em; margin: .4rem 0 0; font-size: .85rem; font-weight: 600; }
+.aviso.ruim { color: var(--vermelho); }
+.aviso.bom { color: var(--verde); }
+
+/* Tabela da programação dinâmica */
+.rolagem { overflow-x: auto; }
+table.dp { border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; margin: 0 auto; }
+table.dp th { font-size: .72rem; color: var(--suave); font-weight: 600; }
+table.dp thead th { padding-bottom: .1rem; }
+table.dp tbody th { text-align: left; white-space: nowrap; padding-right: .3rem; line-height: 1.2; }
+table.dp tbody th small { display: block; font-weight: 400; font-size: .65rem; }
+table.dp td { width: 1.9rem; height: 1.9rem; text-align: center; font-size: .8rem; font-weight: 700; border-radius: 4px; background: #fff; border: 1.5px solid var(--borda); transition: background .2s, border-color .2s; }
+table.dp td.vazio { color: transparent; background: var(--fundo2); }
+table.dp td.pular { border-color: var(--azul); background: #e3eef7; }
+table.dp td.levar { border-color: var(--amarelo); background: #fbf1cf; }
+table.dp td.atual { border-color: var(--laranja); background: var(--laranja); color: #fff; }
+table.dp td.caminho { border-color: var(--verde); background: var(--verde); color: #fff; }
+table.dp tr.levado th { color: var(--verde); }
+.cartoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .9rem; }
+.cartao { border-radius: 8px; padding: .5rem .7rem; border: 2px solid; background: #fff; font-variant-numeric: tabular-nums; min-height: 3.6rem; }
+.cartao span { display: block; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.cartao b { font-size: 1rem; }
+.cartao.c1 { border-color: var(--azul); } .cartao.c1 span { color: var(--azul); }
+.cartao.c2 { border-color: var(--amarelo); } .cartao.c2 span { color: #8f7214; }
+.cartao.c3 { border-color: var(--laranja); } .cartao.c3 span { color: var(--laranja); }
+.explica { margin: .7rem 0 0; font-size: .9rem; min-height: 3em; }
+.legenda-dp { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--suave); margin-bottom: .6rem; }
+.legenda-dp i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: -1px; margin-right: .3rem; border: 2px solid; }
+
+/* Gráfico */
+#grafico svg { width: 100%; height: auto; display: block; }
+#grafico svg text { font: 11px system-ui, sans-serif; fill: var(--suave); }
+#grafico g[data-c] { transition: opacity .25s; }
+.legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; margin-bottom: .4rem; }
+.legenda i { display: inline-block; width: 1rem; height: 3px; vertical-align: middle; margin-right: .3rem; border-radius: 2px; }
+.contraste { margin-top: .9rem; font-size: .88rem; font-variant-numeric: tabular-nums; }
+
+/* Demonstração n × C */
+.ret-area { display: flex; justify-content: center; align-items: flex-start; min-height: 2rem; margin: .5rem 0; overflow-x: auto; }
+.ret { --u: 7px; border: 1.5px solid var(--verde); background-color: #e7f0ea; background-image: linear-gradient(90deg, rgba(22,90,55,.28) 1px, transparent 1px), linear-gradient(rgba(22,90,55,.28) 1px, transparent 1px); background-size: var(--u) var(--u); transition: width .35s ease, height .35s ease; }
+.ret-rot { text-align: center; font-size: .8rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+.indicadores { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }
+.ind { border: 1px solid var(--borda); border-radius: 8px; padding: .75rem; background: #fff; }
+.ind h4 { margin: 0 0 .5rem; font-size: .9rem; }
+.ind h4 small { display: block; font-weight: 400; color: var(--suave); font-size: .75rem; }
+.grande { font-size: 1.35rem; font-weight: 700; color: var(--verde); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.compara { font-size: .8rem; color: var(--suave); margin: .4rem 0; font-variant-numeric: tabular-nums; }
+.compara b { color: var(--vermelho); }
+.formula { text-align: center; font-size: clamp(1rem, 3.4vw, 1.35rem); font-weight: 700; padding: 1rem; border: 1px solid var(--borda); border-radius: 10px; background: #fafcfa; }
+.formula span { color: var(--verde); }
+.trecho h4 { margin: 1.5rem 0 .3rem; }
+.trecho h4 small { color: var(--verde); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .objetos { grid-template-columns: repeat(2, 1fr); }
+  .indicadores { grid-template-columns: 1fr; }
+  .cartoes { grid-template-columns: 1fr; }
+  .cartao { min-height: 0; }
+  table.dp { border-spacing: 2px; }
+  table.dp td { width: 1.45rem; height: 1.6rem; font-size: .7rem; }
+  table.dp tbody th small { display: none; }
+  .flutuante { right: .75rem; bottom: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Mochila 0/1</h1><p>Projeto e Análise de Algoritmos · IFMG Ouro Branco</p></header>
+
+<section id="problema">
+<h2>O problema</h2>
+<p>Uma mochila suporta no máximo <strong>10 kg</strong>, e há quatro objetos com pesos e valores diferentes. Cada objeto <strong>entra inteiro ou fica de fora</strong>: não é possível levar só uma parte dele. Por isso o problema se chama <strong>0/1</strong>: para cada objeto, a decisão é 1 (levar) ou 0 (deixar). A pergunta é: <strong>qual combinação dá o maior valor sem ultrapassar o limite?</strong></p>
+<div class="painel" id="montar">
+<p class="titulo">Monte a mochila de 10 kg</p>
+<div class="objetos">
+<button type="button" class="obj" data-i="0" aria-pressed="false" style="color:#2f7d55"><b>A</b><small>2 kg · R$ 12<br>R$ 6,00/kg</small></button>
+<button type="button" class="obj" data-i="1" aria-pressed="false" style="color:#3d78a8"><b>B</b><small>5 kg · R$ 25<br>R$ 5,00/kg</small></button>
+<button type="button" class="obj" data-i="2" aria-pressed="false" style="color:#c07a22"><b>C</b><small>6 kg · R$ 27<br>R$ 4,50/kg</small></button>
+<button type="button" class="obj" data-i="3" aria-pressed="false" style="color:#8a5aa8"><b>D</b><small>4 kg · R$ 16<br>R$ 4,00/kg</small></button>
+</div>
+<div class="barra" role="img" aria-label="Ocupação da mochila"></div>
+<div class="escala"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10 kg</span></div>
+<div class="leitura"><div><span>Peso</span><b data-k="peso">0 / 10 kg</b></div><div><span>Valor</span><b data-k="valor">R$ 0</b></div></div>
+<p class="aviso" aria-live="polite"></p>
+<div class="botoes"><button type="button" data-a="razao">Escolher pelo valor/kg</button><button type="button" data-a="melhor">Melhor combinação</button><button type="button" data-a="limpar">Limpar</button></div>
+</div>
+<p><strong>Por que escolher pelo maior valor/kg não funciona?</strong> A é o objeto mais valioso por quilograma, e B o segundo. Juntos, ocupam 7 kg e valem R$ 37. Os 3 kg que sobram não comportam nem C (6 kg) nem D (4 kg), e esse espaço fica desperdiçado. Já C e D, justamente os dois de menor valor por quilograma, ocupam exatamente 10 kg e valem <strong>R$ 43</strong>. Como os objetos não podem ser divididos, uma escolha que parece a melhor no momento pode bloquear uma combinação melhor.</p>
+<p><strong>E testar todas as combinações?</strong> Cada objeto tem duas possibilidades, levar ou deixar; com n objetos, são 2ⁿ combinações. Com 4 objetos, são 16, fácil de conferir. Com 30 objetos, passam de um bilhão. É preciso um caminho mais inteligente: a <strong>programação dinâmica</strong>, que resolve versões menores do problema, guarda cada resposta em uma tabela e as reaproveita para chegar à resposta final, sem listar as combinações uma a uma.</p>
+<h3>Como esta página está organizada</h3>
+<ol class="roteiro">
+<li><a href="#b0"><strong>Regra e estrutura · 0–1.</strong></a> A regra 0/1, o limite da escolha por valor/kg e a tabela que organiza as possibilidades.</li>
+<li><a href="#b2"><strong>Decisão e preenchimento · 2–3.</strong></a> Como cada célula compara “levar” e “não levar”, e como dois laços preenchem a tabela inteira.</li>
+<li><a href="#b4"><strong>Recuperação e execução integral · 4–5.</strong></a> Como descobrir quais objetos foram escolhidos e o algoritmo completo, com validação e funções.</li>
+<li><a href="#tabela"><strong>A tabela passo a passo · 6.</strong></a> Cada célula calculada diante dos seus olhos.</li>
+<li><a href="#complexidade"><strong>Complexidade.</strong></a> Quanto trabalho e quanta memória o algoritmo exige quando aumentam os objetos e a capacidade.</li>
+</ol>
+<p class="nota">Cada bloco abaixo se abre com um clique. O link em destaque de cada um abre a execução passo a passo no Python Tutor.</p>
+</section>
+
+<details class="bloco" id="b0"><summary><h2><span class="num">0</span>Regra 0/1 e o limite da escolha por valor/kg</h2></summary>
+<p class="lead"><a href="https://pythontutor.com/visualize.html#code=%23%20Objetos%20em%20ordem%20decrescente%20de%20valor%20por%20kg%0Aobjetos%20%3D%20%5B%0A%20%20%20%20%28%22A%22,%202,%2012%29,%0A%20%20%20%20%28%22B%22,%205,%2025%29,%0A%20%20%20%20%28%22C%22,%206,%2027%29,%0A%20%20%20%20%28%22D%22,%204,%2016%29%0A%5D%0A%0Acapacidade_restante%20%3D%2010%0Avalor_total%20%3D%200%0A%0Afor%20nome,%20peso,%20valor%20in%20objetos%3A%0A%20%20%20%20if%20peso%20%3C%3D%20capacidade_restante%3A%0A%20%20%20%20%20%20%20%20capacidade_restante%20-%3D%20peso%0A%20%20%20%20%20%20%20%20valor_total%20%2B%3D%20valor%0A%20%20%20%20%20%20%20%20print%28nome,%20%22entra%20inteiro%22%29%0A%20%20%20%20else%3A%0A%20%20%20%20%20%20%20%20print%28nome,%20%22fica%20de%20fora%22%29%0A%0Aprint%28%22Valor%20total%3A%22,%20valor_total%29&amp;curInstr=21&amp;mode=display&amp;origin=opt-frontend.js&amp;py=311" target="_blank" rel="noopener">Escolhendo pelo maior valor por kg, a mochila fica com R$ 37.</a></p>
+<p>Os objetos estão em ordem decrescente de valor por quilograma: A (R$ 6/kg), B (R$ 5/kg), C (R$ 4,50/kg) e D (R$ 4/kg). O laço <code>for</code> percorre essa lista e, para cada objeto, o <code>if</code> verifica se ele cabe inteiro na capacidade restante. Se cabe, entra: o peso é descontado com <code>-=</code> e o valor somado com <code>+=</code>. Se não cabe, fica de fora, porque não há como levar só uma parte. A e B entram e ocupam 7 kg; C (6 kg) e D (4 kg) não cabem nos 3 kg restantes. O resultado é R$ 37, embora C e D, juntos, ocupem exatamente 10 kg e valham R$ 43.</p>
+<p class="ponte">A seguir: uma tabela para comparar as possibilidades de forma organizada.</p>
+<details class="code"><summary>Código original</summary>
+<pre><code># Objetos em ordem decrescente de valor por kg
+objetos = [
+    ("A", 2, 12),
+    ("B", 5, 25),
+    ("C", 6, 27),
+    ("D", 4, 16)
+]
+
+capacidade_restante = 10
+valor_total = 0
+
+for nome, peso, valor in objetos:
+    if peso &lt;= capacidade_restante:
+        capacidade_restante -= peso
+        valor_total += valor
+        print(nome, "entra inteiro")
+    else:
+        print(nome, "fica de fora")
+
+print("Valor total:", valor_total)</code></pre></details>
+</details>
+
+<details class="bloco" id="b1"><summary><h2><span class="num">1</span>Estrutura da tabela</h2></summary>
+<p class="lead"><a href="https://pythontutor.com/visualize.html#code=objetos%20%3D%20%5B%0A%20%20%20%20%28%22A%22,%202,%2012%29,%0A%20%20%20%20%28%22B%22,%205,%2025%29,%0A%20%20%20%20%28%22C%22,%206,%2027%29,%0A%20%20%20%20%28%22D%22,%204,%2016%29%0A%5D%0A%0Acapacidade%20%3D%2010%0An%20%3D%20len%28objetos%29%0A%0Atabela%20%3D%20%5B%5D%0Afor%20linha%20in%20range%28n%20%2B%201%29%3A%0A%20%20%20%20tabela.append%28%5B0%5D%20*%20%28capacidade%20%2B%201%29%29%0A%0Aprint%28len%28tabela%29,%20%22linhas%22%29%0Aprint%28len%28tabela%5B0%5D%29,%20%22colunas%22%29&amp;curInstr=17&amp;mode=display&amp;origin=opt-frontend.js&amp;py=311" target="_blank" rel="noopener">A tabela tem uma linha por objeto e uma coluna por capacidade.</a></p>
+<p>A programação dinâmica resolve versões menores do problema e guarda as respostas para reaproveitá-las. Aqui, cada célula <code>tabela[i][c]</code> guardará o <strong>maior valor possível usando apenas os i primeiros objetos numa mochila de capacidade c</strong>. São <code>n + 1</code> linhas, pois a linha 0 representa “nenhum objeto”, e <code>capacidade + 1</code> colunas, de 0 a 10 kg. A cada repetição do laço, <code>[0] * (capacidade + 1)</code> cria uma lista de 11 zeros e <code>append()</code> a acrescenta à tabela, que fica com 5 linhas e 11 colunas. Criar cada linha separadamente garante que sejam listas independentes: alterar uma não altera as outras.</p>
+<p class="ponte">A seguir: como calcular o valor de uma célula.</p>
+<details class="code"><summary>Código original</summary>
+<pre><code>objetos = [
+    ("A", 2, 12),
+    ("B", 5, 25),
+    ("C", 6, 27),
+    ("D", 4, 16)
+]
+
+capacidade = 10
+n = len(objetos)
+
+tabela = []
+for linha in range(n + 1):
+    tabela.append([0] * (capacidade + 1))
+
+print(len(tabela), "linhas")
+print(len(tabela[0]), "colunas")</code></pre></details>
+</details>
+
+<details class="bloco" id="b2"><summary><h2><span class="num">2</span>Decisão de uma célula</h2></summary>
+<p class="lead"><a href="https://pythontutor.com/visualize.html#code=%23%20Melhores%20valores%20usando%20apenas%20A,%20B%20e%20C,%0A%23%20para%20cada%20capacidade%20de%200%20a%2010%20kg%0Alinha_anterior%20%3D%20%5B0,%200,%2012,%2012,%2012,%2025,%2027,%2037,%2039,%2039,%2039%5D%0A%0Anome,%20peso,%20valor%20%3D%20%28%22D%22,%204,%2016%29%0Ac%20%3D%2010%0A%0Anao_levar%20%3D%20linha_anterior%5Bc%5D%0Aprint%28%22N%C3%A3o%20levar%3A%22,%20nao_levar%29%0A%0Aif%20peso%20%3C%3D%20c%3A%0A%20%20%20%20levar%20%3D%20valor%20%2B%20linha_anterior%5Bc%20-%20peso%5D%0A%20%20%20%20print%28%22Levar%3A%22,%20valor,%20%22%2B%22,%20linha_anterior%5Bc%20-%20peso%5D,%20%22%3D%22,%20levar%29%0A%20%20%20%20melhor%20%3D%20max%28nao_levar,%20levar%29%0Aelse%3A%0A%20%20%20%20melhor%20%3D%20nao_levar%0A%0Aprint%28%22Melhor%3A%22,%20melhor%29&amp;curInstr=10&amp;mode=display&amp;origin=opt-frontend.js&amp;py=311" target="_blank" rel="noopener">Não levar D vale 39; levar D vale 16 + 27 = 43.</a></p>
+<p>Para preencher uma célula, há apenas duas opções para o objeto daquela linha. <strong>Não levar:</strong> o melhor valor continua sendo o da linha de cima, na mesma capacidade, <code>linha_anterior[c]</code>, que vale 39. <strong>Levar:</strong> só é possível se o objeto couber (<code>peso &lt;= c</code>); nesse caso, soma-se o seu valor ao melhor resultado que cabia no espaço que sobra, <code>linha_anterior[c - peso]</code>. Com D (4 kg, R$ 16) e capacidade 10, sobram 6 kg, cujo melhor valor usando A, B e C é 27: 16 + 27 = 43. Por fim, <code>max()</code> escolhe a maior das duas opções: 43.</p>
+<p class="ponte">A seguir: repetir essa decisão para todas as células.</p>
+<details class="code"><summary>Código original</summary>
+<pre><code># Melhores valores usando apenas A, B e C,
+# para cada capacidade de 0 a 10 kg
+linha_anterior = [0, 0, 12, 12, 12, 25, 27, 37, 39, 39, 39]
+
+nome, peso, valor = ("D", 4, 16)
+c = 10
+
+nao_levar = linha_anterior[c]
+print("Não levar:", nao_levar)
+
+if peso &lt;= c:
+    levar = valor + linha_anterior[c - peso]
+    print("Levar:", valor, "+", linha_anterior[c - peso], "=", levar)
+    melhor = max(nao_levar, levar)
+else:
+    melhor = nao_levar
+
+print("Melhor:", melhor)</code></pre></details>
+</details>
+
+<details class="bloco" id="b3"><summary><h2><span class="num">3</span>Preenchimento da tabela</h2></summary>
+<p class="lead"><a href="https://pythontutor.com/visualize.html#code=objetos%20%3D%20%5B%0A%20%20%20%20%28%22A%22,%202,%2012%29,%0A%20%20%20%20%28%22B%22,%205,%2025%29,%0A%20%20%20%20%28%22C%22,%206,%2027%29,%0A%20%20%20%20%28%22D%22,%204,%2016%29%0A%5D%0A%0Acapacidade%20%3D%2010%0An%20%3D%20len%28objetos%29%0A%0Atabela%20%3D%20%5B%5D%0Afor%20linha%20in%20range%28n%20%2B%201%29%3A%0A%20%20%20%20tabela.append%28%5B0%5D%20*%20%28capacidade%20%2B%201%29%29%0A%0Afor%20i%20in%20range%281,%20n%20%2B%201%29%3A%0A%20%20%20%20nome,%20peso,%20valor%20%3D%20objetos%5Bi%20-%201%5D%0A%0A%20%20%20%20for%20c%20in%20range%28capacidade%20%2B%201%29%3A%0A%20%20%20%20%20%20%20%20nao_levar%20%3D%20tabela%5Bi%20-%201%5D%5Bc%5D%0A%0A%20%20%20%20%20%20%20%20if%20peso%20%3C%3D%20c%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20levar%20%3D%20valor%20%2B%20tabela%5Bi%20-%201%5D%5Bc%20-%20peso%5D%0A%20%20%20%20%20%20%20%20%20%20%20%20tabela%5Bi%5D%5Bc%5D%20%3D%20max%28nao_levar,%20levar%29%0A%20%20%20%20%20%20%20%20else%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20tabela%5Bi%5D%5Bc%5D%20%3D%20nao_levar%0A%0Aprint%28%22Valor%20m%C3%A1ximo%3A%22,%20tabela%5Bn%5D%5Bcapacidade%5D%29&amp;curInstr=232&amp;mode=display&amp;origin=opt-frontend.js&amp;py=311" target="_blank" rel="noopener">Dois laços preenchem a tabela, e a última célula guarda o valor máximo.</a></p>
+<p>O laço externo percorre os objetos (linhas 1 a n) e o interno, as capacidades (colunas 0 a 10). Em cada célula, a decisão anterior se repete: <code>nao_levar</code> vem da linha de cima; se o objeto cabe, <code>levar</code> soma o seu valor à célula da linha de cima recuada pelo peso, e <code>max()</code> escolhe a maior. Como cada linha usa apenas a anterior, que já está completa, nenhum resultado é calculado duas vezes. A célula do canto inferior direito, <code>tabela[n][capacidade]</code>, considera todos os objetos e toda a capacidade: <strong>43</strong>.</p>
+<p class="ponte">A seguir: descobrir quais objetos formam esse valor.</p>
+<details class="code"><summary>Código original</summary>
+<pre><code>objetos = [
+    ("A", 2, 12),
+    ("B", 5, 25),
+    ("C", 6, 27),
+    ("D", 4, 16)
+]
+
+capacidade = 10
+n = len(objetos)
+
+tabela = []
+for linha in range(n + 1):
+    tabela.append([0] * (capacidade + 1))
+
+for i in range(1, n + 1):
+    nome, peso, valor = objetos[i - 1]
+
+    for c in range(capacidade + 1):
+        nao_levar = tabela[i - 1][c]
+
+        if peso &lt;= c:
+            levar = valor + tabela[i - 1][c - peso]
+            tabela[i][c] = max(nao_levar, levar)
+        else:
+            tabela[i][c] = nao_levar
+
+print("Valor máximo:", tabela[n][capacidade])</code></pre></details>
+</details>
+
+<details class="bloco" id="b4"><summary><h2><span class="num">4</span>Recuperação dos objetos escolhidos</h2></summary>
+<p class="lead"><a href="https://pythontutor.com/visualize.html#code=objetos%20%3D%20%5B%0A%20%20%20%20%28%22A%22,%202,%2012%29,%0A%20%20%20%20%28%22B%22,%205,%2025%29,%0A%20%20%20%20%28%22C%22,%206,%2027%29,%0A%20%20%20%20%28%22D%22,%204,%2016%29%0A%5D%0A%0Acapacidade%20%3D%2010%0An%20%3D%20len%28objetos%29%0A%0Atabela%20%3D%20%5B%5D%0Afor%20linha%20in%20range%28n%20%2B%201%29%3A%0A%20%20%20%20tabela.append%28%5B0%5D%20*%20%28capacidade%20%2B%201%29%29%0A%0Afor%20i%20in%20range%281,%20n%20%2B%201%29%3A%0A%20%20%20%20nome,%20peso,%20valor%20%3D%20objetos%5Bi%20-%201%5D%0A%0A%20%20%20%20for%20c%20in%20range%28capacidade%20%2B%201%29%3A%0A%20%20%20%20%20%20%20%20nao_levar%20%3D%20tabela%5Bi%20-%201%5D%5Bc%5D%0A%0A%20%20%20%20%20%20%20%20if%20peso%20%3C%3D%20c%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20levar%20%3D%20valor%20%2B%20tabela%5Bi%20-%201%5D%5Bc%20-%20peso%5D%0A%20%20%20%20%20%20%20%20%20%20%20%20tabela%5Bi%5D%5Bc%5D%20%3D%20max%28nao_levar,%20levar%29%0A%20%20%20%20%20%20%20%20else%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20tabela%5Bi%5D%5Bc%5D%20%3D%20nao_levar%0A%0Aselecionados%20%3D%20%5B%5D%0Ac%20%3D%20capacidade%0A%0Afor%20i%20in%20range%28n,%200,%20-1%29%3A%0A%20%20%20%20if%20tabela%5Bi%5D%5Bc%5D%20!%3D%20tabela%5Bi%20-%201%5D%5Bc%5D%3A%0A%20%20%20%20%20%20%20%20nome,%20peso,%20valor%20%3D%20objetos%5Bi%20-%201%5D%0A%20%20%20%20%20%20%20%20selecionados.append%28nome%29%0A%20%20%20%20%20%20%20%20c%20-%3D%20peso%0A%0Aselecionados.reverse%28%29%0A%0Aprint%28%22Objetos%20escolhidos%3A%22,%20selecionados%29%0Aprint%28%22Valor%20m%C3%A1ximo%3A%22,%20tabela%5Bn%5D%5Bcapacidade%5D%29&amp;curInstr=251&amp;mode=display&amp;origin=opt-frontend.js&amp;py=311" target="_blank" rel="noopener">Voltando pela tabela, descobre-se que C e D foram escolhidos.</a></p>
+<p>A tabela informa o valor máximo, mas não diz diretamente quais objetos o formam. Para descobrir, percorre-se a tabela de baixo para cima, a partir da última célula. Se o valor de uma célula é diferente do valor logo acima, o objeto daquela linha foi levado: ele entra em <code>selecionados</code> e o seu peso é descontado da capacidade <code>c</code>. Se os valores são iguais, o objeto não é incluído: o mesmo valor pode ser alcançado sem ele. Quando existe mais de uma combinação ótima, essa regra devolve uma delas. D muda o valor de 39 para 43 e entra; nos 6 kg restantes, C muda o valor de 25 para 27 e entra; sobram 0 kg, e A e B não mudam nada. Como a busca anda de trás para frente, <code>reverse()</code> devolve a lista na ordem dos objetos: <code>['C', 'D']</code>.</p>
+<p class="ponte">A seguir: tudo reunido em funções, com validação dos dados.</p>
+<details class="code"><summary>Código original</summary>
+<pre><code>objetos = [
+    ("A", 2, 12),
+    ("B", 5, 25),
+    ("C", 6, 27),
+    ("D", 4, 16)
+]
+
+capacidade = 10
+n = len(objetos)
+
+tabela = []
+for linha in range(n + 1):
+    tabela.append([0] * (capacidade + 1))
+
+for i in range(1, n + 1):
+    nome, peso, valor = objetos[i - 1]
+
+    for c in range(capacidade + 1):
+        nao_levar = tabela[i - 1][c]
+
+        if peso &lt;= c:
+            levar = valor + tabela[i - 1][c - peso]
+            tabela[i][c] = max(nao_levar, levar)
+        else:
+            tabela[i][c] = nao_levar
+
+selecionados = []
+c = capacidade
+
+for i in range(n, 0, -1):
+    if tabela[i][c] != tabela[i - 1][c]:
+        nome, peso, valor = objetos[i - 1]
+        selecionados.append(nome)
+        c -= peso
+
+selecionados.reverse()
+
+print("Objetos escolhidos:", selecionados)
+print("Valor máximo:", tabela[n][capacidade])</code></pre></details>
+</details>
+
+<details class="bloco" id="b5"><summary><h2><span class="num">5</span>Execução integral</h2></summary>
+<p class="lead"><a href="https://pythontutor.com/visualize.html#code=def%20validar_objetos%28objetos%29%3A%0A%20%20%20%20for%20nome,%20peso,%20valor%20in%20objetos%3A%0A%20%20%20%20%20%20%20%20if%20not%20isinstance%28peso,%20int%29%20or%20peso%20%3C%3D%200%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20raise%20ValueError%28%22Peso%20inv%C3%A1lido%22%29%0A%20%20%20%20%20%20%20%20if%20valor%20%3C%200%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20raise%20ValueError%28%22Valor%20inv%C3%A1lido%22%29%0A%0A%0Adef%20calcular_mochila%28objetos,%20capacidade%29%3A%0A%20%20%20%20if%20not%20isinstance%28capacidade,%20int%29%20or%20capacidade%20%3C%200%3A%0A%20%20%20%20%20%20%20%20raise%20ValueError%28%22Capacidade%20inv%C3%A1lida%22%29%0A%0A%20%20%20%20validar_objetos%28objetos%29%0A%0A%20%20%20%20n%20%3D%20len%28objetos%29%0A%0A%20%20%20%20tabela%20%3D%20%5B%5D%0A%20%20%20%20for%20linha%20in%20range%28n%20%2B%201%29%3A%0A%20%20%20%20%20%20%20%20tabela.append%28%5B0%5D%20*%20%28capacidade%20%2B%201%29%29%0A%0A%20%20%20%20for%20i%20in%20range%281,%20n%20%2B%201%29%3A%0A%20%20%20%20%20%20%20%20nome,%20peso,%20valor%20%3D%20objetos%5Bi%20-%201%5D%0A%0A%20%20%20%20%20%20%20%20for%20c%20in%20range%28capacidade%20%2B%201%29%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20nao_levar%20%3D%20tabela%5Bi%20-%201%5D%5Bc%5D%0A%0A%20%20%20%20%20%20%20%20%20%20%20%20if%20peso%20%3C%3D%20c%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20levar%20%3D%20valor%20%2B%20tabela%5Bi%20-%201%5D%5Bc%20-%20peso%5D%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20tabela%5Bi%5D%5Bc%5D%20%3D%20max%28nao_levar,%20levar%29%0A%20%20%20%20%20%20%20%20%20%20%20%20else%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20tabela%5Bi%5D%5Bc%5D%20%3D%20nao_levar%0A%0A%20%20%20%20selecionados%20%3D%20%5B%5D%0A%20%20%20%20c%20%3D%20capacidade%0A%0A%20%20%20%20for%20i%20in%20range%28n,%200,%20-1%29%3A%0A%20%20%20%20%20%20%20%20if%20tabela%5Bi%5D%5Bc%5D%20!%3D%20tabela%5Bi%20-%201%5D%5Bc%5D%3A%0A%20%20%20%20%20%20%20%20%20%20%20%20nome,%20peso,%20valor%20%3D%20objetos%5Bi%20-%201%5D%0A%20%20%20%20%20%20%20%20%20%20%20%20selecionados.append%28nome%29%0A%20%20%20%20%20%20%20%20%20%20%20%20c%20-%3D%20peso%0A%0A%20%20%20%20selecionados.reverse%28%29%0A%0A%20%20%20%20return%20tabela%5Bn%5D%5Bcapacidade%5D,%20selecionados%0A%0A%0Aobjetos%20%3D%20%5B%0A%20%20%20%20%28%22D%22,%204,%2016%29,%0A%20%20%20%20%28%22B%22,%205,%2025%29,%0A%20%20%20%20%28%22A%22,%202,%2012%29,%0A%20%20%20%20%28%22C%22,%206,%2027%29%0A%5D%0A%0Avalor_maximo,%20escolhidos%20%3D%20calcular_mochila%28objetos,%2010%29%0A%0Aprint%28%22Valor%20m%C3%A1ximo%3A%22,%20valor_maximo%29%0Aprint%28%22Objetos%20escolhidos%3A%22,%20escolhidos%29&amp;curInstr=273&amp;mode=display&amp;origin=opt-frontend.js&amp;py=311" target="_blank" rel="noopener">A entrada chega na ordem D → B → A → C, e o resultado continua R$ 43.</a></p>
+<p>Aqui todas as etapas aparecem em uma única execução. <code>validar_objetos()</code> confere que cada peso é um número inteiro positivo e que nenhum valor é negativo; <code>calcular_mochila()</code> confere que a capacidade é um inteiro não negativo. Pesos e capacidade precisam ser inteiros porque servem como posições (índices) da tabela. Se alguma regra for violada, <code>raise ValueError</code> interrompe a execução. Em seguida, a função monta a tabela, preenche cada célula, recupera os objetos escolhidos e devolve dois resultados com <code>return</code>: o valor máximo e a lista de escolhidos. O valor máximo não depende da ordem de entrada: com D, B, A, C, o resultado continua R$ 43. A lista sai como <code>['D', 'C']</code> porque segue a ordem em que os objetos chegaram.</p>
+<p class="ponte">A seguir: <a href="#tabela">a tabela preenchida célula por célula</a>.</p>
+<details class="code"><summary>Código original</summary>
+<pre><code>def validar_objetos(objetos):
+    for nome, peso, valor in objetos:
+        if not isinstance(peso, int) or peso &lt;= 0:
+            raise ValueError("Peso inválido")
+        if valor &lt; 0:
+            raise ValueError("Valor inválido")
+
+
+def calcular_mochila(objetos, capacidade):
+    if not isinstance(capacidade, int) or capacidade &lt; 0:
+        raise ValueError("Capacidade inválida")
+
+    validar_objetos(objetos)
+
+    n = len(objetos)
+
+    tabela = []
+    for linha in range(n + 1):
+        tabela.append([0] * (capacidade + 1))
+
+    for i in range(1, n + 1):
+        nome, peso, valor = objetos[i - 1]
+
+        for c in range(capacidade + 1):
+            nao_levar = tabela[i - 1][c]
+
+            if peso &lt;= c:
+                levar = valor + tabela[i - 1][c - peso]
+                tabela[i][c] = max(nao_levar, levar)
+            else:
+                tabela[i][c] = nao_levar
+
+    selecionados = []
+    c = capacidade
+
+    for i in range(n, 0, -1):
+        if tabela[i][c] != tabela[i - 1][c]:
+            nome, peso, valor = objetos[i - 1]
+            selecionados.append(nome)
+            c -= peso
+
+    selecionados.reverse()
+
+    return tabela[n][capacidade], selecionados
+
+
+objetos = [
+    ("D", 4, 16),
+    ("B", 5, 25),
+    ("A", 2, 12),
+    ("C", 6, 27)
+]
+
+valor_maximo, escolhidos = calcular_mochila(objetos, 10)
+
+print("Valor máximo:", valor_maximo)
+print("Objetos escolhidos:", escolhidos)</code></pre></details>
+</details>
+
+<section id="tabela">
+<h2><span class="num">6</span>A tabela passo a passo</h2>
+<p>Cada célula responde a uma pergunta: <em>qual é o maior valor possível usando os objetos até esta linha, numa mochila com a capacidade desta coluna?</em> Avance célula por célula para ver as duas opções sendo comparadas.</p>
+<div class="painel" id="dp">
+<p class="titulo">Programação dinâmica · capacidade de 0 a 10 kg</p>
+<div class="legenda-dp"><span><i style="border-color:var(--laranja);background:var(--laranja)"></i>célula calculada agora</span><span><i style="border-color:var(--azul);background:#e3eef7"></i>não levar: mesma coluna, linha de cima</span><span><i style="border-color:var(--amarelo);background:#fbf1cf"></i>levar: linha de cima, recuada pelo peso</span></div>
+<div class="rolagem"><table class="dp" aria-label="Tabela de programação dinâmica"></table></div>
+<div class="cartoes"><div class="cartao c1"><span>Não levar</span><b data-k="nao">—</b></div><div class="cartao c2"><span>Levar</span><b data-k="sim">—</b></div><div class="cartao c3"><span>Melhor</span><b data-k="melhor">—</b></div></div>
+<div class="botoes"><button type="button" data-a="-">◀ Voltar</button><button type="button" data-a="+">Próxima célula ▶</button><button type="button" data-a="linha">Completar linha</button><button type="button" data-a="rec">Mostrar escolhidos</button><button type="button" data-a="0">Reiniciar</button></div>
+<p class="explica" aria-live="polite"></p>
+</div>
+<p class="resumo"><strong>Em resumo:</strong> cada célula depende de, no máximo, duas células da linha de cima, que já estão prontas. Assim, a tabela inteira é preenchida uma única vez, sem testar combinação por combinação, e a última célula guarda a melhor resposta.</p>
+</section>
+
+<section id="complexidade">
+<h2>Complexidade: tempo e memória</h2>
+<p>O algoritmo encontra a melhor combinação. Resta saber <strong>quanto ele custa</strong> quando aumentam a quantidade de objetos e a capacidade da mochila. A resposta: tempo <strong>O(nC)</strong> e espaço auxiliar <strong>O(nC)</strong>, em que <strong>n</strong> é a quantidade de objetos e <strong>C</strong>, a capacidade. Antes, é preciso entender o que essa notação significa.</p>
+
+<h3>O que é Big O?</h3>
+<p>Analisar a eficiência de um algoritmo é perguntar: <em>se a entrada aumentar, quanto aumenta o que ele consome?</em> Dois recursos interessam. O <strong>tempo</strong> é o trabalho computacional, a quantidade de operações realizadas. A <strong>memória auxiliar</strong> é o espaço extra usado durante a execução, além do que a própria entrada já ocupa.</p>
+<p><strong>O(…)</strong>, lido “Big O”, classifica o ritmo de crescimento desse consumo em função do tamanho da entrada: é um limite para esse ritmo quando a entrada aumenta. Big O não mede segundos nem bytes, pois esses valores dependem da máquina, da linguagem e da execução. Interessa a <em>forma</em> do crescimento. Por isso, fatores constantes e termos de menor crescimento são ignorados: 3n + 5 e n crescem no mesmo ritmo, e ambos são O(n).</p>
+<ul>
+<li><strong>O(1)</strong>, constante: consultar uma célula da tabela custa o mesmo, seja ela pequena ou enorme.</li>
+<li><strong>O(n)</strong>, linear: percorrer todos os objetos uma vez.</li>
+<li><strong>O(nC)</strong>: preencher uma tabela com n linhas e C colunas, uma célula de cada vez.</li>
+<li><strong>O(n²)</strong>, quadrático: para cada objeto, percorrer todos os objetos de novo.</li>
+<li><strong>O(2ⁿ)</strong>, exponencial: testar todas as combinações de levar ou deixar; cada objeto a mais dobra o trabalho.</li>
+</ul>
+<div class="painel" id="grafico">
+<p class="titulo">Como cada ritmo cresce com n</p>
+<div class="legenda"></div>
+<svg viewBox="0 0 600 260" role="img" aria-label="Curvas de crescimento O(1), O(n), O(nC) com C igual a 10, O(n²) e O(2ⁿ)"></svg>
+<div class="leitura"></div>
+<p class="contraste" aria-live="polite"></p>
+<div class="botoes" data-g="v"><span class="rot">Ver</span></div>
+<div class="botoes" data-g="n"><span class="rot">n</span></div>
+</div>
+<p>No gráfico, a capacidade está fixa em 10 kg. Com C fixo, a tabela ganha apenas uma linha a cada objeto novo, e o trabalho cresce como uma reta. Testar todas as combinações dobra o trabalho a cada objeto e sai do gráfico antes de n = 10.</p>
+<p class="resumo"><strong>Em resumo:</strong> a notação Big O descreve como o consumo de recursos de um algoritmo cresce quando aumenta a quantidade de dados. Ela não informa um tempo exato em segundos, mas mostra o seu comportamento conforme o problema aumenta.</p>
+
+<h3>Uma tabela, dois recursos</h3>
+<p>A tabela é a própria medida do custo: cada célula é calculada uma vez, com um número fixo de operações, e cada célula fica guardada na memória. Escolha a quantidade de objetos e a capacidade e observe o retângulo crescer.</p>
+<div class="painel" id="demo">
+<p class="titulo">Tamanho da tabela: (n + 1) linhas × (C + 1) colunas</p>
+<div class="botoes" data-g="n"><span class="rot">Objetos (n)</span><button type="button" data-n="4">4</button><button type="button" data-n="8">8</button><button type="button" data-n="16">16</button><button type="button" data-n="32">32</button></div>
+<div class="botoes" data-g="c"><span class="rot">Capacidade (C)</span><button type="button" data-c="10">10</button><button type="button" data-c="20">20</button><button type="button" data-c="40">40</button></div>
+<div class="ret-area"><div class="ret" role="img" aria-label="Retângulo proporcional à tabela"></div></div>
+<p class="ret-rot" data-k="dim"></p>
+<div class="indicadores">
+<div class="ind"><h4>Tempo · O(nC)<small>Células calculadas, cada uma com custo constante</small></h4>
+<div class="grande" data-k="tempo"></div>
+<p class="compara" data-k="todas"></p></div>
+<div class="ind"><h4>Memória auxiliar · O(nC)<small>Células guardadas na tabela</small></h4>
+<div class="grande" data-k="mem"></div>
+<p class="compara">Toda a tabela permanece na memória até o fim, pois a recuperação dos escolhidos volta por ela.</p></div>
+</div>
+</div>
+<p><strong>Tempo.</strong> O laço externo repete n vezes e, para cada objeto, o laço interno repete C + 1 vezes. Cada repetição faz um número fixo de operações: duas consultas, uma soma, uma comparação e uma atribuição. O total cresce como n × C.</p>
+<p><strong>Memória.</strong> A tabela tem (n + 1) × (C + 1) células, todas guardadas ao mesmo tempo. Dobrar os objetos dobra as linhas; dobrar a capacidade dobra as colunas.</p>
+<p><strong>Um detalhe importante: pseudopolinomial.</strong> O(nC) parece um crescimento modesto, mas C é um <em>valor</em>, não uma quantidade de itens. Ele conta as unidades inteiras usadas como colunas da tabela: escrever a capacidade com um dígito a mais multiplica C por 10, e a tabela também. A mesma mochila medida em gramas, em vez de quilogramas, teria 1 000 vezes mais colunas. Três objetos numa mochila de 1 000 000 kg exigem cerca de 3 milhões de células. Por isso esse custo é chamado de <strong>pseudopolinomial</strong>: é eficiente quando a capacidade é pequena, mas pode ficar enorme quando ela é grande, mesmo com poucos objetos.</p>
+<p class="nota">Os dois indicadores não estão na mesma escala: um representa trabalho computacional; o outro, armazenamento adicional. Rigorosamente, a tabela tem (n + 1) × (C + 1) células; a notação Big O ignora os “+ 1”, o que é adequado para capacidades positivas. Mesmo com capacidade 0, a tabela ainda tem uma coluna a criar e percorrer.</p>
+<p class="resumo"><strong>Complexidade temporal:</strong> preencher a tabela exige calcular cada uma das suas células uma vez, com custo constante por célula. Como são cerca de n × C células, a complexidade temporal é O(nC).</p>
+<p class="resumo"><strong>Complexidade espacial auxiliar:</strong> a tabela guarda todas as suas células até o final da execução. Conforme aumentam os objetos ou a capacidade, aumenta proporcionalmente a memória necessária. Portanto, a complexidade espacial auxiliar é O(nC).</p>
+
+<h3>Onde isso aparece no código</h3>
+<p>Quatro trechos do algoritmo completo (bloco 5) definem as complexidades. As linhas destacadas são as que determinam o custo.</p>
+<div class="trecho">
+<h4>1. Validação · <small>tempo O(n)</small></h4>
+<pre><code>def validar_objetos(objetos):
+<mark>    for nome, peso, valor in objetos:</mark>
+        if not isinstance(peso, int) or peso &lt;= 0:
+            raise ValueError("Peso inválido")
+        if valor &lt; 0:
+            raise ValueError("Valor inválido")</code></pre>
+<p>Com entradas válidas, o laço visita cada um dos n objetos uma vez, com custo constante por objeto. No pior caso, o tempo da validação é O(n). Se uma exceção acontecer, a execução termina antes.</p>
+
+<h4>2. Criação da tabela · <small>tempo e espaço O(nC)</small></h4>
+<pre><code>    tabela = []
+<mark>    for linha in range(n + 1):</mark>
+<mark>        tabela.append([0] * (capacidade + 1))</mark></code></pre>
+<p>São n + 1 linhas, cada uma com C + 1 zeros. Criar essas células já exige tempo proporcional a n × C, e elas ocupam memória proporcional a n × C. Esta é a principal fonte de memória auxiliar.</p>
+
+<h4>3. Preenchimento · <small>tempo O(nC)</small></h4>
+<pre><code><mark>    for i in range(1, n + 1):</mark>
+        nome, peso, valor = objetos[i - 1]
+
+<mark>        for c in range(capacidade + 1):</mark>
+            nao_levar = tabela[i - 1][c]
+
+            if peso &lt;= c:
+                levar = valor + tabela[i - 1][c - peso]
+                tabela[i][c] = max(nao_levar, levar)
+            else:
+                tabela[i][c] = nao_levar</code></pre>
+<p>Este é o trecho principal. Os dois laços aninhados visitam n × (C + 1) células, e cada visita faz um número fixo de operações. Por isso, o preenchimento é O(nC) no tempo, sem depender dos valores guardados nem da ordem dos objetos.</p>
+
+<h4>4. Recuperação · <small>tempo O(n)</small></h4>
+<pre><code>    selecionados = []
+    c = capacidade
+
+<mark>    for i in range(n, 0, -1):</mark>
+        if tabela[i][c] != tabela[i - 1][c]:
+            nome, peso, valor = objetos[i - 1]
+            selecionados.append(nome)
+            c -= peso
+
+    selecionados.reverse()</code></pre>
+<p>A recuperação sobe uma linha por vez, de n até 1: são n passos de custo constante, portanto O(n). A lista <code>selecionados</code> guarda no máximo n nomes, o que ocupa espaço O(n).</p>
+
+<h4>5. Complexidade total</h4>
+<p class="formula">O(n) + <span>O(nC)</span> + <span>O(nC)</span> + O(n) = <span>O(nC)</span></p>
+<p><strong>Tempo.</strong> Validação e recuperação são percursos lineares; criar e preencher a tabela cresce como n × C e domina o total. A complexidade temporal do algoritmo é, portanto, <strong>O(nC)</strong>.</p>
+<p><strong>Memória.</strong> O maior armazenamento auxiliar é a tabela, com (n + 1) × (C + 1) células. A lista de escolhidos ocupa no máximo n posições, e as demais variáveis (<code>nao_levar</code>, <code>levar</code>, <code>c</code>…) ocupam espaço constante. Assim, o espaço auxiliar total é <strong>O(nC)</strong>. Essa conta não inclui a memória da lista de entrada, que já existia antes da execução.</p>
+</div>
+
+<h3>Conclusão</h3>
+<p>O algoritmo da Mochila 0/1 foi construído progressivamente: a regra de levar inteiro ou deixar, a constatação de que escolher pelo valor/kg pode falhar, a tabela que guarda as melhores respostas para cada quantidade de objetos e cada capacidade, a decisão entre levar e não levar em cada célula, o preenchimento completo, a recuperação dos objetos escolhidos e, por fim, a validação e a organização em funções. O resultado encontra a melhor combinação, R$ 43 com C e D, sem testar as 2ⁿ combinações possíveis.</p>
+<p class="resumo"><strong>Em resumo:</strong> as duas complexidades analisam o mesmo algoritmo sob perspectivas diferentes: quanto trabalho ele exige para preencher a tabela, <strong>O(nC)</strong>, e quanta memória adicional utiliza para guardá-la, <strong>O(nC)</strong>. Ambas dependem do valor da capacidade, e não apenas da quantidade de objetos.</p>
+</section>
+</main>
+
+<a class="flutuante" href="#complexidade">Complexidade ↓</a>
+
+<script>
+(function () {
+  const $ = (r, s) => r.querySelector(s), $$ = (r, s) => [...r.querySelectorAll(s)];
+  const pressiona = (bs, b) => bs.forEach(x => x.setAttribute('aria-pressed', x === b));
+  const fmt = v => v.toLocaleString('pt-BR');
+  const OBJ = [['A', 2, 12, '#2f7d55'], ['B', 5, 25, '#3d78a8'], ['C', 6, 27, '#c07a22'], ['D', 4, 16, '#8a5aa8']], CAP = 10;
+
+  /* Fonte única de verdade: a tabela e a recuperação calculadas a partir de OBJ e CAP */
+  const T = [Array(CAP + 1).fill(0)];
+  OBJ.forEach(([, p, v], k) => { const ant = T[k]; T.push(ant.map((x, c) => p <= c ? Math.max(x, v + ant[c - p]) : x)); });
+  const caminho = []; { let c = CAP; for (let i = OBJ.length; i > 0; i--) { const lev = T[i][c] !== T[i - 1][c]; caminho.push([i, c, lev]); if (lev) c -= OBJ[i - 1][1]; } }
+  const OTIMO = T[OBJ.length][CAP], ESCOLHA_OTIMA = caminho.filter(x => x[2]).map(x => x[0] - 1);
+  const ESCOLHA_RAZAO = []; {
+    let livre = CAP;
+    OBJ.map((o, i) => i).sort((a, b) => OBJ[b][2] / OBJ[b][1] - OBJ[a][2] / OBJ[a][1])
+      .forEach(i => { if (OBJ[i][1] <= livre) { ESCOLHA_RAZAO.push(i); livre -= OBJ[i][1]; } });
+  }
+
+  /* Links internos abrem o bloco recolhido */
+  function abrir() {
+    const el = location.hash && document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+  window.addEventListener('hashchange', abrir); abrir();
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  });
+
+  /* Botão flutuante */
+  const flut = $(document, '.flutuante'), comp = document.getElementById('complexidade');
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => flut.classList.toggle('oculto', es[0].isIntersecting)).observe(comp);
+
+  /* Montar a mochila */
+  const mt = document.getElementById('montar'), sel = new Set();
+  function montar() {
+    let peso = 0, valor = 0, h = '';
+    $$(mt, '.obj').forEach(b => b.setAttribute('aria-pressed', sel.has(+b.dataset.i)));
+    [...sel].sort().forEach(i => {
+      const [n, p, v, c] = OBJ[i]; peso += p; valor += v;
+      h += `<div style="background:${c};width:${p * 10}%">${n} · ${p} kg</div>`;
+    });
+    const barra = $(mt, '.barra'); barra.innerHTML = h; barra.classList.toggle('excesso', peso > CAP);
+    $(mt, '[data-k=peso]').textContent = `${peso} / ${CAP} kg`;
+    $(mt, '[data-k=valor]').textContent = `R$ ${valor}`;
+    const av = $(mt, '.aviso');
+    av.className = 'aviso';
+    if (peso > CAP) { av.textContent = `Ultrapassa ${CAP} kg: combinação inválida.`; av.classList.add('ruim'); }
+    else if (valor === OTIMO) { av.textContent = 'Esta é a melhor combinação possível.'; av.classList.add('bom'); }
+    else if (peso > 0 && peso < CAP && !OBJ.some((o, i) => !sel.has(i) && o[1] <= CAP - peso)) { av.textContent = `Sobram ${CAP - peso} kg, mas nenhum objeto restante cabe neles.`; }
+    else av.textContent = '';
+  }
+  mt.addEventListener('click', e => {
+    const o = e.target.closest('.obj'), a = e.target.dataset.a;
+    if (o) { const i = +o.dataset.i; sel.has(i) ? sel.delete(i) : sel.add(i); }
+    else if (a === 'razao') { sel.clear(); ESCOLHA_RAZAO.forEach(i => sel.add(i)); }
+    else if (a === 'melhor') { sel.clear(); ESCOLHA_OTIMA.forEach(i => sel.add(i)); }
+    else if (a === 'limpar') sel.clear();
+    else return;
+    montar();
+  });
+  montar();
+
+  /* Tabela passo a passo */
+  const dp = document.getElementById('dp'), tb = $(dp, 'table');
+  const TOTAL = OBJ.length * (CAP + 1);
+  let h = '<thead><tr><th scope="col">kg →</th>' + T[0].map((_, c) => `<th scope="col">${c}</th>`).join('') + '</tr></thead><tbody>';
+  T.forEach((row, i) => {
+    const rot = i ? `+ ${OBJ[i - 1][0]}<small>${OBJ[i - 1][1]} kg · R$ ${OBJ[i - 1][2]}</small>` : 'nenhum<small>objeto</small>';
+    h += `<tr><th scope="row">${rot}</th>` + row.map((_, c) => `<td data-i="${i}" data-c="${c}"></td>`).join('') + '</tr>';
+  });
+  tb.innerHTML = h + '</tbody>';
+  const td = (i, c) => $(tb, `td[data-i="${i}"][data-c="${c}"]`);
+  let s = 0, rec = false;
+  function tabela() {
+    $$(tb, 'td').forEach(el => {
+      const i = +el.dataset.i, c = +el.dataset.c, k = (i - 1) * (CAP + 1) + c;
+      const vis = i === 0 || k < s;
+      el.className = vis ? '' : 'vazio'; el.textContent = vis ? T[i][c] : '';
+    });
+    $$(tb, 'tbody tr').forEach(tr => tr.classList.remove('levado'));
+    const nao = $(dp, '[data-k=nao]'), sim = $(dp, '[data-k=sim]'), mel = $(dp, '[data-k=melhor]'), ex = $(dp, '.explica');
+    if (rec) {
+      caminho.forEach(([i, c, lev]) => { td(i, c).className = 'caminho'; if (lev) $$(tb, 'tbody tr')[i].classList.add('levado'); });
+      nao.textContent = '—'; sim.textContent = '—'; mel.textContent = `R$ ${T[OBJ.length][CAP]}`;
+      ex.innerHTML = 'Partindo do canto inferior direito e subindo: <strong>D</strong> muda o valor de 39 para 43, então foi levado e restam 6 kg; <strong>C</strong> muda de 25 para 27, foi levado e restam 0 kg; B e A não mudam nada. Escolhidos: <strong>C e D</strong>.';
+      return;
+    }
+    if (s === 0) {
+      nao.textContent = sim.textContent = mel.textContent = '—';
+      ex.textContent = 'A linha “nenhum” vale 0 em todas as capacidades: sem objetos, não há valor. Clique em “Próxima célula” para começar pela linha de A.';
+      return;
+    }
+    const k = s - 1, i = Math.floor(k / (CAP + 1)) + 1, c = k % (CAP + 1), [n, p, v] = OBJ[i - 1];
+    const a = T[i - 1][c];
+    td(i - 1, c).classList.add('pular');
+    nao.textContent = a;
+    if (p <= c) {
+      const r = T[i - 1][c - p]; td(i - 1, c - p).classList.add('levar');
+      sim.textContent = `${v} + ${r} = ${v + r}`;
+      ex.innerHTML = `Capacidade ${c} kg com o objeto ${n} (${p} kg, R$ ${v}). Não levar mantém ${a}. Levar soma R$ ${v} ao melhor dos ${c - p} kg que sobram (${r}). ` + (v + r > a ? `Levar ${n} é melhor.` : v + r === a ? 'Empate: tanto faz.' : `Não levar ${n} é melhor.`);
+    } else {
+      sim.textContent = `não cabe (${p} kg > ${c} kg)`;
+      ex.innerHTML = `Capacidade ${c} kg com o objeto ${n} (${p} kg): ${n} não cabe, então o valor da linha de cima se repete.`;
+    }
+    mel.textContent = T[i][c];
+    td(i, c).classList.add('atual');
+  }
+  dp.addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'rec') { rec = true; s = TOTAL; }
+    else {
+      rec = false;
+      if (a === '+') s = Math.min(TOTAL, s + 1);
+      else if (a === '-') s = Math.max(0, s - 1);
+      else if (a === 'linha') s = Math.min(TOTAL, (Math.floor(s / (CAP + 1)) + 1) * (CAP + 1));
+      else s = 0;
+    }
+    tabela();
+  });
+  tabela();
+
+  /* Gráfico de crescimento */
+  const g = document.getElementById('grafico'), svg = $(g, 'svg');
+  const W = 600, H = 260, L = 40, B = 34, T0 = 14, R = 10, NMAX = 32, YMAX = 400;
+  const curvas = [
+    ['O(1)', '#8a968e', n => 1],
+    ['O(n)', '#3d78a8', n => n],
+    ['O(nC), C = 10', '#165a37', n => 10 * n],
+    ['O(n²)', '#c07a22', n => n * n],
+    ['O(2ⁿ)', '#c0563a', n => 2 ** n]
+  ];
+  const x = n => L + (n - 1) / (NMAX - 1) * (W - L - R);
+  const y = v => H - B - Math.min(v, YMAX) / YMAX * (H - B - T0);
+  let sv = '';
+  for (let v = 0; v <= YMAX; v += 100) sv += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4ebe6"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let n = 4; n <= NMAX; n += 4) sv += `<text x="${x(n)}" y="${H - B + 15}" text-anchor="middle">${n}</text>`;
+  sv += `<text x="${(L + W - R) / 2}" y="${H - 3}" text-anchor="middle">n (quantidade de objetos)</text>`;
+  curvas.forEach(([, c, f], i) => {
+    let d = '', saida = null;
+    for (let n = 1; n <= NMAX + 1e-9; n += .05) {
+      if (f(n) > YMAX) { saida = n; break; }
+      d += (d ? 'L' : 'M') + x(n).toFixed(1) + ',' + y(f(n)).toFixed(1);
+    }
+    sv += `<g data-c="${i}"><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"/>`;
+    if (saida) { const sx = x(saida); sv += `<polygon points="${sx - 5},${T0 + 6} ${sx + 5},${T0 + 6} ${sx},${T0 - 4}" fill="${c}"/>`; }
+    sv += '</g>';
+  });
+  sv += `<line id="marca" y1="${T0}" y2="${H - B}" stroke="#202621" stroke-dasharray="4 4"/><g id="pontos"></g>`;
+  svg.innerHTML = sv;
+  $(g, '.legenda').innerHTML = curvas.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');
+  const bv = $(g, '[data-g=v]'), bn = $(g, '[data-g=n]');
+  bv.insertAdjacentHTML('beforeend', `<button type="button" data-v="-1">Todas</button>` + curvas.map(([t], i) => `<button type="button" data-v="${i}">${t.split(',')[0]}</button>`).join(''));
+  bn.insertAdjacentHTML('beforeend', [4, 8, 16, 32].map(n => `<button type="button" data-n="${n}">${n}</button>`).join(''));
+  let gn = 8, gv = -1;
+  function grafico() {
+    const mk = $(svg, '#marca'); mk.setAttribute('x1', x(gn)); mk.setAttribute('x2', x(gn));
+    $$(svg, 'g[data-c]').forEach(el => el.style.opacity = gv < 0 || +el.dataset.c === gv ? 1 : .12);
+    $(svg, '#pontos').innerHTML = curvas.map(([, c, f], i) => f(gn) <= YMAX && (gv < 0 || gv === i) ? `<circle cx="${x(gn)}" cy="${y(f(gn))}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>` : '').join('');
+    $(g, '.leitura').innerHTML = curvas.map(([t, c, f], i) => `<div style="opacity:${gv < 0 || gv === i ? 1 : .35}"><span>${t}</span><b style="color:${c}">${fmt(f(gn))}</b></div>`).join('');
+    $(g, '.contraste').innerHTML = `Com ${gn} objetos e capacidade de 10 kg: a tabela tem cerca de <strong>${fmt(gn * 10)}</strong> células; testar todas as combinações exigiria <strong>${fmt(2 ** gn)}</strong>.`;
+    pressiona($$(bn, 'button'), $(bn, `[data-n="${gn}"]`));
+    pressiona($$(bv, 'button'), $(bv, `[data-v="${gv}"]`));
+  }
+  g.addEventListener('click', e => {
+    const d = e.target.dataset;
+    if (d.n) gn = +d.n; else if (d.v) gv = +d.v; else return;
+    grafico();
+  });
+  grafico();
+
+  /* Uma tabela, dois recursos */
+  const dm = document.getElementById('demo'), ret = $(dm, '.ret');
+  let dn = 4, dc = 10;
+  function demo() {
+    const u = 7, lin = dn + 1, col = dc + 1;
+    ret.style.width = col * u + 1 + 'px'; ret.style.height = lin * u + 1 + 'px';
+    $(dm, '[data-k=dim]').textContent = `${lin} linhas × ${col} colunas`;
+    $(dm, '[data-k=tempo]').textContent = `${dn} × ${col} = ${fmt(dn * col)} células calculadas`;
+    $(dm, '[data-k=mem]').textContent = `${lin} × ${col} = ${fmt(lin * col)} células guardadas`;
+    $(dm, '[data-k=todas]').innerHTML = `Testar todas as combinações: 2<sup>${dn}</sup> = <b>${fmt(2 ** dn)}</b>`;
+    pressiona($$(dm, '[data-n]'), $(dm, `[data-n="${dn}"]`));
+    pressiona($$(dm, '[data-c]'), $(dm, `[data-c="${dc}"]`));
+  }
+  dm.addEventListener('click', e => {
+    const d = e.target.dataset;
+    if (d.n) dn = +d.n; else if (d.c) dc = +d.c; else return;
+    demo();
+  });
+  demo();
+})();
+</script>
+</body>
+</html>
